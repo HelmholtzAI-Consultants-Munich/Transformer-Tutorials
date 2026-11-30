@@ -634,8 +634,9 @@ def trunc_normal_(tensor, mean=0.0, std=1.0, a=-2.0, b=2.0):
     """
     Fills the input tensor with values drawn from a truncated normal distribution.
 
-    Values are effectively drawn from a normal distribution with the specified mean and standard deviation,
-    but values outside the range [a, b] are redrawn until they fall within the bounds.
+    Values are drawn from a normal distribution with the specified mean and standard deviation,
+    and values outside the range [a, b] are redrawn until they fall within the bounds.
+    Uses PyTorch's own implementation, ``torch.nn.init.trunc_normal_``.
 
     :param tensor: The tensor to be filled.
     :type tensor: torch.Tensor
@@ -650,42 +651,7 @@ def trunc_normal_(tensor, mean=0.0, std=1.0, a=-2.0, b=2.0):
     :return: The input tensor filled with truncated normal values.
     :rtype: torch.Tensor
     """
-    return _no_grad_trunc_normal_(tensor, mean, std, a, b)
-
-
-def _no_grad_trunc_normal_(tensor, mean, std, a, b):
-    """
-    Internal method to fill a tensor with truncated normal values without gradient tracking.
-
-    This method uses inverse transform sampling to draw samples from a truncated normal distribution.
-
-    Cut & paste from PyTorch official master until it's in a few official releases - RW
-    Method based on https://people.sc.fsu.edu/~jburkardt/presentations/truncated_normal.pdf
-
-    :param tensor: The tensor to be filled.
-    :type tensor: torch.Tensor
-    :param mean: The mean of the normal distribution.
-    :type mean: float
-    :param std: The standard deviation of the normal distribution.
-    :type std: float
-    :param a: Minimum cutoff value for truncation.
-    :type a: float
-    :param b: Maximum cutoff value for truncation.
-    :type b: float
-    :return: The input tensor filled with values.
-    :rtype: torch.Tensor
-    """
-
-    def norm_cdf(x):
-        """
-        Computes the cumulative distribution function (CDF) for the standard normal distribution.
-
-        :param x: The input value.
-        :type x: float
-        :return: The CDF evaluated at x.
-        :rtype: float
-        """
-        return (1.0 + math.erf(x / math.sqrt(2.0))) / 2.0
+    return nn.init.trunc_normal_(tensor, mean=mean, std=std, a=a, b=b)
 
 
 def drop_path(x, drop_prob: float = 0.0, training: bool = False):
