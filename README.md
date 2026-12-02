@@ -33,23 +33,66 @@ Kenncode: 080515
 
 - **TBD**
 
+## Course Material
+
+| Notebook | Topic | Colab |
+|---|---|---|
+| [1-Tutorial_Transformer_Model](1-Tutorial_Transformer_Model.ipynb) | The transformer architecture, step by step | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HelmholtzAI-Consultants-Munich/Transformer-Tutorials/blob/2026-HIDA-Autumn/1-Tutorial_Transformer_Model.ipynb) |
+| [2-Tutorial_Transformer_Finetuning](2-Tutorial_Transformer_Finetuning.ipynb) | Fine-tuning a pretrained BERT model for sentiment analysis (solutions in `2-Tutorial_Transformer_Finetuning_Solutions`) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HelmholtzAI-Consultants-Munich/Transformer-Tutorials/blob/2026-HIDA-Autumn/2-Tutorial_Transformer_Finetuning.ipynb) |
+| [3-Tutorial_Attention_Maps_Rollout_Flow](3-Tutorial_Attention_Maps_Rollout_Flow.ipynb) | Attention maps, attention rollout and attention flow | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HelmholtzAI-Consultants-Munich/Transformer-Tutorials/blob/2026-HIDA-Autumn/3-Tutorial_Attention_Maps_Rollout_Flow.ipynb) |
+| [4-Tutorial_SHAP_Text](4-Tutorial_SHAP_Text.ipynb) | SHAP for text | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HelmholtzAI-Consultants-Munich/Transformer-Tutorials/blob/2026-HIDA-Autumn/4-Tutorial_SHAP_Text.ipynb) |
+| [5a-Tutorial_LRP_Text](5a-Tutorial_LRP_Text.ipynb) | Layer-wise Relevance Propagation (LRP) for text | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HelmholtzAI-Consultants-Munich/Transformer-Tutorials/blob/2026-HIDA-Autumn/5a-Tutorial_LRP_Text.ipynb) |
+| [5b-Tutorial_AttnLRP_Text](5b-Tutorial_AttnLRP_Text.ipynb) | Attention-aware LRP (AttnLRP) for text | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HelmholtzAI-Consultants-Munich/Transformer-Tutorials/blob/2026-HIDA-Autumn/5b-Tutorial_AttnLRP_Text.ipynb) |
+
 ## Requirements and Setup
 
 This course assumes you have minimal experience running Python and Machine Learning Frameworks like PyTorch and sklearn.
 
-It is possible to either create an environment and install all the necessary packages locally (using the requirements.txt file) or to execute the notebooks on the browser, by clicking the 'Open in Colab' button. This second option doesn't require any further installation, but the user must have access to a Google account.
+The notebooks can either be executed locally or directly in the browser using the **Open in Colab** button. Running the notebooks in Colab does not require any installation, but a Google account is needed.
 
-If you prefer to run the notebooks on your device, create a virtual environment using the requirements.txt files:
-```
-conda create -n xai python=3.13
-conda activate xai
-pip install -r requirements_xai-for-transformer.txt
+To run the notebooks locally, we use [uv](https://docs.astral.sh/uv/) to set up Python and install the packages. If you don't have uv yet, install it (see the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/) for other options):
+
+```bash
+# macOS / Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Once your environment is created, clone `2026-HIDA-Autumn` brach branch of the repo using the following command:
+Then clone the `2026-HIDA-Autumn` branch of the repository:
 
+```bash
+git clone --depth 1 --branch 2026-HIDA-Autumn https://github.com/HelmholtzAI-Consultants-Munich/Transformer-Tutorials.git
+cd Transformer-Tutorials
 ```
-git clone --depth 1 --branch 2026-HIDA-Autumn https://github.com/HelmholtzAI-Consultants-Munich/XAI-Tutorials.git
+
+Create a virtual environment with **Python 3.13** (the same version as Google Colab). If Python 3.13 is not installed on your computer, uv downloads it for you:
+
+```bash
+uv venv --python 3.13
+```
+
+Activate the environment:
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
+```
+
+Install the requirements (one file for all notebooks):
+
+```bash
+uv pip install -r requirements.txt
+```
+
+Finally, start Jupyter from the activated environment and open the notebooks:
+
+```bash
+jupyter lab
 ```
 
 ## Code of Conduct

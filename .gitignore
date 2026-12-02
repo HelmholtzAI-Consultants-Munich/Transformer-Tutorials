@@ -218,3 +218,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Data and weights downloaded by the notebooks
+data/distilbert-emotion/
+data/*.zip
+# Checkpoints written by the training sections of the first tutorial
+distilbert-emotion/
+t5-english-to-german/
+# Outputs of the training scripts in models/
+_trainer_out/
+t5-small-english-german/
