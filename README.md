@@ -20,17 +20,22 @@ Kenncode: 080515
 
 |    Time     |       Session       |
 |-------------|---------------------|
-|xx:xx - xx:xx| xxx |
-|xx:xx - xx:xx|	xxx|
-|xx:xx - xx:xx| xxx |
-|12:00 - 13:00| Lunch Break|
-|xx:xx - xx:xx| xxx |
-|xx:xx - xx:xx| xxx|
-|xx:xx - xx:xx|	xxx |
+|10:00 - 10:30| Welcome and Intro |
+|10:30 - 12:00| Transformers and Fine-tuning ([1-Tutorial_Transformer_Model](1-Tutorial_Transformer_Model.ipynb)) |
+|12:00 - 13:00| Lunch Break |
+|13:00 - 14:00| Attention ([2-Tutorial_Attention_Maps_Rollout_Flow](2-Tutorial_Attention_Maps_Rollout_Flow.ipynb)) |
+|14:00 - 15:00| SHAP ([3-Tutorial_SHAP_Text](3-Tutorial_SHAP_Text.ipynb)) |
+|15:00 - 15:50| LRP ([4a-Tutorial_LRP_Text](4a-Tutorial_LRP_Text.ipynb), [4b-Tutorial_AttnLRP_Text](4b-Tutorial_AttnLRP_Text.ipynb)) |
+|15:50 - 16:00| Wrap-up |
 
 ## Mentors
 
-- **TBD**
+- Dr. Lisa Barros de Andrade e Sousa, Helmholtz Munich
+- Dr. Marcella Astrid, Helmholtz Munich
+- Dr. Donatella Cea, Helmholtz Munich
+- Sabrina Benassou, Forschungszentrum Jülich
+- Corrado Pancotti, University of Turin
+- Haider Khan, Helmholtz Munich
 
 ## Requirements and Setup
 
