@@ -33,8 +33,8 @@ Kenncode: 080515
 - Dr. Lisa Barros de Andrade e Sousa, Helmholtz Munich
 - Dr. Marcella Astrid, Helmholtz Munich
 - Dr. Donatella Cea, Helmholtz Munich
-- Sabrina Benassou, Forschungszentrum Jülich
-- Corrado Pancotti, University of Turin
+- Dr. Sabrina Benassou, Forschungszentrum Jülich
+- Dr. Corrado Pancotti, University of Turin
 - Haider Khan, Helmholtz Munich
 
 ## Requirements and Setup
