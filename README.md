@@ -34,7 +34,7 @@ Kenncode: 080515
 - Dr. Marcella Astrid, Helmholtz Munich
 - Dr. Donatella Cea, Helmholtz Munich
 - Dr. Sabrina Benassou, Forschungszentrum Jülich
-- Dr. Corrado Pancotti, University of Turin
+- Dr. Corrado Pancotti, Helmholtz Munich
 - Haider Khan, Helmholtz Munich
 
 ## Requirements and Setup
