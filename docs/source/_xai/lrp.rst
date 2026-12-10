@@ -233,7 +233,7 @@ distributed. The numbers are illustrative.
 .. raw:: html
 
    <iframe id="attnlrp-walkthrough"
-           src="_static/attnlrp_interactive.html?embed"
+           src="../_static/attnlrp_interactive.html?embed"
            title="Interactive walkthrough of the AttnLRP backward pass"
            width="100%" height="1500" loading="lazy"
            style="border: 0;"></iframe>
