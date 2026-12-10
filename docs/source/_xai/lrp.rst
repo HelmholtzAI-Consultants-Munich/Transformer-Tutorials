@@ -127,8 +127,8 @@ attention head:
 
 .. math::
 
-   S = \operatorname{softmax}\frac{QK^\top}{\sqrt{d_k}}, \qquad
-   A = (S), \qquad
+   S = \frac{QK^\top}{\sqrt{d_k}}, \qquad
+   A = \operatorname{softmax}(S), \qquad
    H' = AV.
 
 Here :math:`H` is the input hidden state; :math:`Q`, :math:`K`, and
