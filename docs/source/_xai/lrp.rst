@@ -106,7 +106,7 @@ combines nonlinear normalization with products of input-dependent quantities,
 so the usual rules for linear layers are not sufficient. Attention-aware LRP
 (AttnLRP) provides rules for these operations.
 
-.. figure:: _figures/attnlrp_overview.svg
+.. figure:: ../_figures/attnlrp_overview.svg
    :name: fig-attnlrp-overview
    :width: 100%
    :align: center
