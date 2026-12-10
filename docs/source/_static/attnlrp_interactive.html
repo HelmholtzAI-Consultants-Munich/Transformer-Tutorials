@@ -139,7 +139,7 @@ h2{font-size:24px;margin:0 0 12px;color:var(--navy)}
     <div class="io" id="stepIO"></div>
     <p id="stepBody"></p>
     <div class="formula" id="stepFormula"></div>
-    <p class="note">Conservation: at every layer the input relevances sum to the output relevances, ΣR<sub>i</sub><sup>(l)</sup> = ΣR<sub>j</sub><sup>(l+1)</sup>, up to ε and bias terms.</p>
+    <p class="note">Conservation: relevance propagation aims to preserve total relevance. Stabilizers, bias handling and the Taylor-based softmax rule can absorb relevance, so equality need not hold at every operation.</p>
   </div>
   <div class="card">
     <h3 style="margin:0 0 8px;font-family:Georgia,serif;font-size:18px" id="vizTitle">Relevance at this stage</h3>
@@ -158,7 +158,7 @@ h2{font-size:24px;margin:0 0 12px;color:var(--navy)}
 </style>
 <h2>3 · Why attention needs special care</h2>
 <div class="card">
-  <p style="margin-top:0">Inside one head, the hidden states <i>H</i> are projected to <i>Q</i>, <i>K</i> and <i>V</i>; the attention matrix <i>A</i> = softmax(<i>QK</i><sup>T</sup>/√<i>d</i><sub>k</sub>) then mixes the values. Two parts are not plain linear layers: the softmax and the two matrix products where <em>both</em> factors depend on the input. AttnLRP gives each its own relevance rule so the backward pass keeps relevance conserved.</p>
+  <p style="margin-top:0">Inside one head, the hidden states <i>H</i> are projected to <i>Q</i>, <i>K</i> and <i>V</i>; the attention matrix <i>A</i> = softmax(<i>QK</i><sup>T</sup>/√<i>d</i><sub>k</sub>) then mixes the values. Two parts are not plain linear layers: the softmax and the two matrix products where <em>both</em> factors depend on the input. AttnLRP gives each its own relevance rule to propagate relevance through attention; the softmax rule can absorb part of that relevance.</p>
   <div class="attn">
     <div><i>Q</i> = <i>HW</i><sub>Q</sub><small>linear</small></div>
     <div><i>K</i> = <i>HW</i><sub>K</sub><small>linear</small></div>
