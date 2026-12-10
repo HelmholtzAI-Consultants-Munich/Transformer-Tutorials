@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AttnLRP: Tracing a Transformer Prediction Back to Its Input Tokens</title>
+<meta name="claude:search" content="Interactive explainer of AttnLRP (attention-aware layer-wise relevance propagation). Step through the backward pass from the predicted class logit through classifier, MLP, residuals and attention down to per-token relevance. Looks like a clean technical infographic with a block diagram, stepper and heatmap.">
+<script>if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed')</script>
+<style>
+:root{--bg:#fffdf9;--card:#fff;--ink:#1b2a4a;--mut:#5a6785;--blue:#1f6fd0;--blue-l:#eaf4ff;--navy:#14214d;--or:#ee7d22;--or-l:#fff3e3;--pur:#8a5bd6;--pur-l:#efe6ff;--line:#d9e2ef;--grn:#1b6b66;--grn-l:#d9f2ea}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1524;--card:#172036;--ink:#e6ecf8;--mut:#9aa8c4;--blue:#6aa8f5;--blue-l:#17294a;--navy:#cfe0ff;--or:#ff9a4a;--or-l:#33230f;--pur:#b394f0;--pur-l:#2a2147;--line:#2b3956;--grn:#7fd6c9;--grn-l:#123a38}}
+html.embed{--bg:#fff;--card:#fff;--ink:#1b2a4a;--mut:#5a6785;--blue:#1f6fd0;--blue-l:#eaf4ff;--navy:#14214d;--or:#ee7d22;--or-l:#fff3e3;--pur:#8a5bd6;--pur-l:#efe6ff;--line:#d9e2ef;--grn:#1b6b66;--grn-l:#d9f2ea}
+html.embed header,html.embed .aside{display:none}
+html.embed main{padding:0 0 8px}
+html.embed section:first-child{margin-top:0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+h1,h2,.serif{font-family:Georgia,"Times New Roman",serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1100px;margin:0 auto;padding:32px 20px 8px}
+h1{font-size:clamp(26px,4.2vw,42px);line-height:1.15;margin:0 0 10px;color:var(--navy)}
+header p{margin:0;color:var(--mut);max-width:70ch}
+main{max-width:1100px;margin:0 auto;padding:0 20px 60px}
+section{margin-top:28px}
+h2{font-size:24px;margin:0 0 12px;color:var(--navy)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+</style>
+<header>
+  <h1>Tracing a Transformer Prediction Back to Its Input Tokens with AttnLRP</h1>
+  <p>Run the model forward to get a prediction, then push the score of the predicted class <em>backwards</em> through every layer with relevance rules. What arrives at the input is one relevance score per token.</p>
+</header>
+<main>
+
+<section>
+<style>
+.diag{width:100%;height:auto;display:block}
+.diag text{fill:var(--ink);font-family:system-ui,sans-serif}
+.diag .ser{font-family:Georgia,serif}
+.diag .lbl{fill:var(--mut);font-size:12px}
+.nb{cursor:pointer;outline:none}
+.nb .sh{fill:var(--blue-l);stroke:var(--blue);stroke-width:2;transition:.25s}
+.nb.mlp .sh{fill:var(--grn-l);stroke:var(--grn)}
+.nb.out .sh{fill:var(--pur-l);stroke:var(--pur)}
+.nb.add .sh{fill:var(--card);stroke:var(--navy)}
+.nb.on .sh{fill:var(--or-l);stroke:var(--or);stroke-width:3.5}
+.nb.done .sh{stroke-dasharray:6 4}
+.nb:focus-visible .sh{stroke:var(--or);stroke-width:3.5}
+.nb:hover .sh{stroke-width:3.5}
+.static .sh{fill:var(--card);stroke:var(--mut);stroke-width:1.5}
+.fw{stroke:var(--blue);stroke-width:2.5;fill:none;marker-end:url(#fa)}
+.sk{stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#fa)}
+.bw{stroke:var(--or);stroke-width:3;stroke-dasharray:9 6;fill:none;marker-end:url(#oa)}
+</style>
+<h2>1 · The transformer and the backward relevance path</h2>
+<div class="card">
+<svg class="diag" viewBox="0 0 1000 345" role="group" aria-label="Transformer encoder diagram with backward relevance path. Click a block to jump to its step.">
+<defs>
+<marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>
+<marker id="oa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--or)"/></marker>
+</defs>
+<text x="10" y="24" class="lbl">Forward pass (blue) →</text>
+<!-- tokens -->
+<g class="nb" data-k="tok" tabindex="0" role="button" aria-label="Input tokens"><g class="sh-g">
+<rect class="sh" x="12" y="95" width="64" height="28" rx="8"/><text x="44" y="114" text-anchor="middle" class="ser" font-size="15">The</text><rect class="sh" x="12" y="129" width="64" height="28" rx="8"/><text x="44" y="148" text-anchor="middle" class="ser" font-size="15">film</text><rect class="sh" x="12" y="163" width="64" height="28" rx="8"/><text x="44" y="182" text-anchor="middle" class="ser" font-size="15">was</text><rect class="sh" x="12" y="197" width="64" height="28" rx="8"/><text x="44" y="216" text-anchor="middle" class="ser" font-size="15">great</text>
+</g><text x="44" y="250" text-anchor="middle" class="lbl">Tokens</text></g>
+<path class="fw" d="M80 165H98"/>
+<!-- embeddings -->
+<g class="nb" data-k="emb" tabindex="0" role="button" aria-label="Embeddings"><rect class="sh" x="102" y="95" width="78" height="130" rx="12"/><text x="141" y="156" text-anchor="middle" font-weight="700" font-size="14">Embed-</text><text x="141" y="173" text-anchor="middle" font-weight="700" font-size="14">dings</text><text x="141" y="193" text-anchor="middle" class="lbl">d-dim</text></g>
+<path class="fw" d="M180 165H222"/>
+<!-- encoder container -->
+<rect x="215" y="38" width="480" height="262" rx="18" fill="none" stroke="var(--navy)" stroke-width="2" stroke-dasharray="3 0"/>
+<text x="455" y="62" text-anchor="middle" class="ser" font-size="18" font-weight="700">Transformer encoder layer <tspan font-style="italic" font-weight="400">× L</tspan></text>
+<path class="fw" d="M222 165H262"/>
+<!-- skip 1 -->
+<path class="sk" d="M243 165V100H428V147"/><text x="335" y="94" text-anchor="middle" class="lbl">skip connection</text>
+<!-- MHSA -->
+<g class="nb" data-k="att" tabindex="0" role="button" aria-label="Multi-head self-attention"><rect class="sh" x="265" y="120" width="115" height="90" rx="12"/><text x="322" y="155" text-anchor="middle" font-weight="700" font-size="14">Multi-head</text><text x="322" y="173" text-anchor="middle" font-weight="700" font-size="14">self-attention</text><text x="322" y="194" text-anchor="middle" class="lbl">Q, K, V, softmax</text></g>
+<path class="fw" d="M380 165H406"/>
+<g class="nb add" data-k="res1" tabindex="0" role="button" aria-label="Residual add after attention"><circle class="sh" cx="428" cy="165" r="19"/><path d="M428 154V176M417 165H439" stroke="var(--ink)" stroke-width="2.5"/><text x="428" y="205" text-anchor="middle" class="lbl">Add</text></g>
+<path class="fw" d="M447 165H488"/>
+<!-- skip 2 -->
+<path class="sk" d="M467 165V100H632V147"/><text x="550" y="94" text-anchor="middle" class="lbl">skip connection</text>
+<!-- MLP -->
+<g class="nb mlp" data-k="mlp" tabindex="0" role="button" aria-label="MLP feed-forward network"><rect class="sh" x="490" y="120" width="105" height="90" rx="12"/><text x="542" y="155" text-anchor="middle" font-weight="700" font-size="15">MLP</text><text x="542" y="175" text-anchor="middle" class="lbl">Linear → σ →</text><text x="542" y="191" text-anchor="middle" class="lbl">Linear</text></g>
+<path class="fw" d="M595 165H610"/>
+<g class="nb add" data-k="res2" tabindex="0" role="button" aria-label="Residual add after MLP"><circle class="sh" cx="632" cy="165" r="19"/><path d="M632 154V176M621 165H643" stroke="var(--ink)" stroke-width="2.5"/><text x="632" y="205" text-anchor="middle" class="lbl">Add</text></g>
+<path class="fw" d="M651 165H722"/>
+<!-- classifier -->
+<g class="nb" data-k="cls" tabindex="0" role="button" aria-label="Classifier linear layer"><rect class="sh" x="724" y="125" width="92" height="80" rx="12"/><text x="770" y="160" text-anchor="middle" font-weight="700" font-size="14">Classifier</text><text x="770" y="180" text-anchor="middle" class="lbl">Linear</text></g>
+<path class="fw" d="M816 165H838"/>
+<g class="static"><rect class="sh" x="840" y="140" width="52" height="50" rx="10"/><text x="866" y="162" text-anchor="middle" class="ser" font-style="italic" font-size="17">z</text><text x="866" y="180" text-anchor="middle" class="lbl">logits</text></g>
+<path class="fw" d="M892 165H914"/>
+<g class="static"><rect class="sh" x="916" y="140" width="76" height="50" rx="10"/><text x="954" y="170" text-anchor="middle" font-size="14">Softmax</text></g>
+<path class="fw" d="M954 190V232"/>
+<g class="static"><rect class="sh" x="912" y="236" width="84" height="40" rx="10" style="fill:var(--grn-l);stroke:var(--grn)"/><text x="954" y="255" text-anchor="middle" font-weight="700" font-size="14">Positive</text><text x="954" y="270" text-anchor="middle" class="lbl">probability</text></g>
+<!-- z_c -->
+<path class="fw" d="M866 190V232"/>
+<g class="nb out" data-k="zc" tabindex="0" role="button" aria-label="Selected class logit z c"><rect class="sh" x="826" y="236" width="80" height="40" rx="10"/><text x="866" y="262" text-anchor="middle" class="ser" font-style="italic" font-size="17">z<tspan font-size="11" dy="4">c</tspan></text></g>
+<text x="866" y="292" text-anchor="middle" class="lbl">selected logit</text>
+<!-- backward path -->
+<path class="bw" d="M866 300V325H44V258"/>
+<text x="470" y="318" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--or)">◀ Backward: relevance flows from z_c back to the tokens</text>
+</svg>
+<p class="note" style="margin-top:6px">Click any block to jump to its backward step below. Orange = current step, dashed = already processed. Simplified: layer norms, positional embeddings and pooling are omitted.</p>
+</div>
+</section>
+
+<section>
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px;display:flex;gap:6px;align-items:center}
+.chip i{font-style:normal;background:var(--navy);color:var(--bg);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.chip[aria-current=step]{border-color:var(--or);background:var(--or-l)}
+.btn{border:0;background:var(--blue);color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.sec{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible,.chip:focus-visible,.blk:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.io{display:inline-block;background:var(--or-l);border:1.5px solid var(--or);border-radius:10px;padding:4px 10px;font-family:Georgia,serif;font-size:16px;margin:2px 0 10px}
+.formula{background:var(--blue-l);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:Georgia,serif;font-size:17px;overflow-x:auto;margin:8px 0}
+#stepTitle{margin:0 0 4px;font-size:20px;font-family:Georgia,serif}
+#stepBody{margin:6px 0}
+.note{margin:10px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<h2>2 · Step through the backward pass</h2>
+<div class="ctrl" id="chips" role="group" aria-label="Backward steps"></div>
+<div class="ctrl">
+  <button class="btn sec" id="prev">◀ Back</button>
+  <button class="btn" id="play">▶ Play</button>
+  <button class="btn sec" id="next">Next ▶</button>
+</div>
+<div class="grid2">
+  <div class="card">
+    <h3 id="stepTitle"></h3>
+    <div class="io" id="stepIO"></div>
+    <p id="stepBody"></p>
+    <div class="formula" id="stepFormula"></div>
+    <p class="note">Conservation: at every layer the input relevances sum to the output relevances, ΣR<sub>i</sub><sup>(l)</sup> = ΣR<sub>j</sub><sup>(l+1)</sup>, up to ε and bias terms.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 8px;font-family:Georgia,serif;font-size:18px" id="vizTitle">Relevance at this stage</h3>
+    <div id="viz"></div>
+    <p id="vizNote" style="font-size:12px;color:var(--mut);margin:10px 0 0">Illustrative numbers for the sentence “The film was great”, scaled so the total is 1.</p>
+  </div>
+</div>
+</section>
+
+<section class="aside">
+<style>
+.attn{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.attn div{background:var(--blue-l);border:1.5px solid var(--blue);border-radius:10px;padding:8px 10px;font-family:Georgia,serif;text-align:center}
+.attn small{display:block;font-family:system-ui,sans-serif;color:var(--mut);font-size:12px}
+.attn .p{background:var(--pur-l);border-color:var(--pur)}
+</style>
+<h2>3 · Why attention needs special care</h2>
+<div class="card">
+  <p style="margin-top:0">Inside one head, the hidden states <i>H</i> are projected to <i>Q</i>, <i>K</i> and <i>V</i>; the attention matrix <i>A</i> = softmax(<i>QK</i><sup>T</sup>/√<i>d</i><sub>k</sub>) then mixes the values. Two parts are not plain linear layers: the softmax and the two matrix products where <em>both</em> factors depend on the input. AttnLRP gives each its own relevance rule so the backward pass keeps relevance conserved.</p>
+  <div class="attn">
+    <div><i>Q</i> = <i>HW</i><sub>Q</sub><small>linear</small></div>
+    <div><i>K</i> = <i>HW</i><sub>K</sub><small>linear</small></div>
+    <div><i>V</i> = <i>HW</i><sub>V</sub><small>linear</small></div>
+    <div class="p"><i>QK</i><sup>T</sup>/√<i>d</i><sub>k</sub><small>bilinear matmul rule</small></div>
+    <div class="p">softmax → <i>A</i><small>softmax rule</small></div>
+    <div class="p"><i>A</i>·<i>V</i> → <i>H′</i><small>bilinear matmul rule</small></div>
+  </div>
+  <p style="margin-bottom:0;color:var(--mut);font-size:14px">Backward routing: <i>R</i><sub>H′</sub> → <i>R</i><sub>A</sub>, <i>R</i><sub>V</sub> → <i>R</i><sub>Q</sub>, <i>R</i><sub>K</sub> → <i>R</i><sub>H</sub>.</p>
+</div>
+</section>
+
+
+</main>
+<script>
+const STEPS=[
+{n:1,blk:'zc',t:'Target class logit',io:'start: R<sub>z<sub>c</sub></sub> = z<sub>c</sub>',
+ b:'Relevance is initialised with the pre-softmax logit z<sub>c</sub> of the class to be explained. Starting from the logit rather than the probability avoids the coupling between classes that the softmax normalisation introduces.',
+ f:'R<sub>z<sub>c</sub></sub> = z<sub>c</sub>',viz:'start'},
+{n:2,blk:'cls',t:'Classifier (linear layer)',io:'in R<sub>z<sub>c</sub></sub> → out R<sub>classifier</sub>',
+ b:'The logit relevance is propagated through the final linear layer with the ε-rule. Input neuron i receives the share of R<sub>j</sub><sup>(l+1)</sup> given by its contribution a<sub>i</sub>w<sub>ij</sub> to the pre-activation z<sub>j</sub> = Σ<sub>i′</sub> a<sub>i′</sub>w<sub>i′j</sub>. Here a<sub>i</sub> is the activation of neuron i, w<sub>ij</sub> the weight from i to j, and ε a stabiliser. Adding ε·sign(z<sub>j</sub>) keeps the denominator away from zero without changing its sign.',
+ f:'R<sub>i</sub><sup>(l)</sup> = Σ<sub>j</sub> a<sub>i</sub>w<sub>ij</sub> / (Σ<sub>i′</sub> a<sub>i′</sub>w<sub>i′j</sub> + ε·sign(z<sub>j</sub>)) · R<sub>j</sub><sup>(l+1)</sup>',viz:'lin'},
+{n:4,blk:'res2',t:'Residual (add) after the MLP',io:'in R<sub>classifier</sub> → out R<sub>skip</sub>, R<sub>MLP</sub>',
+ b:'The addition node sums the skip path and the MLP output. Its relevance is split between the two operands in proportion to their contributions: one part continues along the skip connection, the other enters the sublayer.',
+ f:'R → R<sub>skip</sub> + R<sub>MLP</sub>',viz:'split'},
+{n:3,blk:'mlp',t:'MLP',io:'in R<sub>MLP</sub> → out R<sub>hidden</sub>',
+ b:'Both linear layers of the feed-forward block use the ε-rule. The element-wise activation σ between them is handled by its own rule, e.g. an identity rule that passes relevance to its single input.',
+ f:'Linear (ε-rule) → σ (own rule) → Linear (ε-rule)',viz:'mlp'},
+{n:4,blk:'res1',t:'Residual (add) around the attention',io:'in R<sub>hidden</sub> → out R<sub>skip</sub>, R<sub>attention</sub>',
+ b:'The same split is applied at the first addition node: skip path versus attention sublayer.',
+ f:'R → R<sub>skip</sub> + R<sub>attention</sub>',viz:'split'},
+{n:5,blk:'att',t:'Attention (MHSA)',io:'in R<sub>attention</sub> → out R<sub>H</sub>',
+ b:'Relevance is first propagated through the bilinear product A·V, which splits it into R<sub>A</sub> and R<sub>V</sub>. R<sub>A</sub> passes through the softmax rule and the bilinear product QKᵀ/√d<sub>k</sub> to R<sub>Q</sub> and R<sub>K</sub>. Since Q, K and V are linear in H, their relevances are mapped back and summed into R<sub>H</sub>. Adding the skip-path relevance from the preceding residual step gives the relevance at the embedding output.',
+ f:'R<sub>H′</sub> → (R<sub>A</sub>, R<sub>V</sub>) → (R<sub>Q</sub>, R<sub>K</sub>) → R<sub>H</sub>',viz:'attn'},
+{n:6,blk:'emb',t:'Embeddings',io:'in R<sub>embedding</sub> → out R<sub>token,d</sub>',
+ b:'Each token embedding is d-dimensional and every feature receives a signed relevance value (blue: positive, orange: negative).',
+ f:'R<sub>token,d</sub> for every token t and feature d',viz:'heat'},
+{n:7,blk:'tok',t:'Per-token relevance',io:'R<sub>token</sub> = Σ<sub>d</sub> R<sub>token,d</sub>',
+ b:'Summing over the feature dimension yields one relevance score per token. In this example “great” carries most of the evidence for the Positive prediction.',
+ f:'R<sub>token</sub> = Σ<sub>d</sub> R<sub>token,d</sub>',viz:'tokens'}
+];
+const TOK=['The','film','was','great'];
+const M=[[.01,.02,0,.01,.02,.01,0,.01],[.03,.06,-.02,.04,.03,.02,.01,.02],[.02,.03,.01,.02,.01,.02,0,.01],[.14,.09,.12,.03,.10,.07,.02,.04]];
+const rt=M.map(r=>r.reduce((a,b)=>a+b,0));
+let cur=0,timer=null;
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.nb').forEach(g=>{const act=()=>{const i=STEPS.findIndex(x=>x.blk===g.dataset.k);if(i>=0)go(i)};g.onclick=act;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}}});
+const chips=$('chips');
+STEPS.forEach((s,i)=>{const c=document.createElement('button');c.className='chip';c.innerHTML='<i>'+s.n+'</i>'+s.t.replace(/ \(.*\)/,'');c.onclick=()=>go(i);chips.appendChild(c)});
+function bars(vals,hi){return TOK.map((t,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span class="serif" style="width:48px">${t}</span><div style="flex:1;background:var(--line);height:20px;border-radius:6px;overflow:hidden"><div style="width:${Math.max(0,vals[i])*100/0.7}%;height:100%;background:${i==3?'var(--blue)':'#8fb9ee'};transition:width .5s"></div></div><b style="width:44px;text-align:right">${vals[i].toFixed(2)}</b></div>`).join('')}
+function heat(){let h='<table style="table-layout:fixed"><tr><th></th>'+M[0].map((_,j)=>`<th style="text-align:center">d${j+1}</th>`).join('')+'</tr>';
+ M.forEach((r,i)=>{h+=`<tr><td class="serif" style="text-align:left">${TOK[i]}</td>`+r.map(v=>{const a=Math.min(1,Math.abs(v)/.14);const c=v>=0?'31,111,208':'238,125,34';return `<td style="text-align:center;font-size:11px;background:rgba(${c},${.12+a*.75});color:${a>.55?'#fff':'inherit'}">${v.toFixed(2)}</td>`}).join('')+'</tr>'});return h+'</table>'}
+function dense(){return `<div style="font-size:14px;color:var(--mut)">Relevance is redistributed over the units of this layer. Nothing is created or lost: the total stays 1.00.</div><svg viewBox="0 0 300 130" role="img" aria-label="Relevance redistributed over a layer" style="width:100%;margin-top:8px">${[0,1,2,3].map(i=>[0,1,2].map(j=>`<line x1="40" y1="${22+i*28}" x2="260" y2="${25+j*40}" stroke="var(--or)" stroke-width="${(.4+((i*3+j*5)%4)*.5).toFixed(1)}" opacity=".6"/>`).join('')).join('')}${[0,1,2,3].map(i=>`<circle cx="40" cy="${22+i*28}" r="9" fill="var(--blue-l)" stroke="var(--blue)" stroke-width="2"/>`).join('')}${[0,1,2].map(j=>`<circle cx="260" cy="${25+j*40}" r="9" fill="var(--or-l)" stroke="var(--or)" stroke-width="2"/>`).join('')}</svg>`}
+function mlpviz(){const box=(x,t,c)=>`<rect x="${x}" y="40" width="80" height="40" rx="10" fill="var(--${c}-l,var(--blue-l))" stroke="var(--${c==='pur'?'pur':'blue'})" stroke-width="2"/><text x="${x+40}" y="65" text-anchor="middle" font-size="14" fill="var(--ink)">${t}</text>`;
+ const ar=x=>`<path d="M${x} 60H${x-18}" stroke="var(--or)" stroke-width="2.5" marker-end="url(#mb)"/>`;
+ return `<div style="font-size:14px;color:var(--mut);margin-bottom:6px">Backward pass through the feed-forward block, right to left.</div><svg viewBox="0 0 330 110" role="img" aria-label="MLP: linear, activation, linear" style="width:100%"><defs><marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--or)"/></marker></defs>${box(10,'Linear','blue')}${box(125,'σ','pur')}${box(240,'Linear','blue')}${ar(240)}${ar(125)}<text x="50" y="98" text-anchor="middle" font-size="11" fill="var(--mut)">ε-rule</text><text x="165" y="98" text-anchor="middle" font-size="11" fill="var(--mut)">own rule</text><text x="280" y="98" text-anchor="middle" font-size="11" fill="var(--mut)">ε-rule</text></svg>`}
+function lin(){return dense().replace('Relevance is redistributed over the units of this layer. Nothing is created or lost: the total stays 1.00.','Output relevance is distributed over the input units of the linear layer.')}
+function attn(){
+ const sb=(l)=>'<tspan font-size="9" dy="3">'+l+'</tspan>';
+ const pill=(cx,y,w,t)=>`<rect x="${cx-w/2}" y="${y}" width="${w}" height="28" rx="14" fill="var(--or-l)" stroke="var(--or)" stroke-width="2"/><text x="${cx}" y="${y+19}" text-anchor="middle" font-size="14" font-style="italic" font-family="Georgia,serif">${t}</text>`;
+ const op=(cx,y,w,t,rule)=>`<rect x="${cx-w/2}" y="${y}" width="${w}" height="42" rx="10" fill="var(--blue-l)" stroke="var(--blue)" stroke-width="2"/><text x="${cx}" y="${y+18}" text-anchor="middle" font-size="14" font-style="italic" font-family="Georgia,serif">${t}</text><text x="${cx}" y="${y+34}" text-anchor="middle" font-size="10.5" fill="var(--mut)">${rule}</text>`;
+ const ar=d=>`<path d="${d}" fill="none" stroke="var(--or)" stroke-width="2.2" marker-end="url(#ma)"/>`;
+ return `<div style="font-size:14px;color:var(--mut);margin-bottom:6px">Backward routing through one attention head. Blue: operation and the rule applied; orange: relevance.</div>
+ <svg viewBox="0 0 420 520" role="img" aria-label="Backward relevance routing through one attention head" style="width:100%;max-width:440px;display:block;margin:0 auto"><defs><marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--or)"/></marker></defs>
+ <g font-family="system-ui,sans-serif" fill="var(--ink)">
+ ${pill(210,6,64,'R'+sb('H′'))}
+ ${op(210,58,150,'A · V','bilinear rule')}
+ ${pill(110,128,56,'R'+sb('A'))}${pill(310,128,56,'R'+sb('V'))}
+ ${op(110,184,140,'softmax','softmax rule')}
+ ${op(110,250,140,'QKᵀ / √d'+sb('k'),'bilinear rule')}
+ ${pill(50,322,56,'R'+sb('Q'))}${pill(170,322,56,'R'+sb('K'))}
+ ${op(50,374,96,'Q = HW'+sb('Q'),'linear')}${op(170,374,96,'K = HW'+sb('K'),'linear')}${op(310,374,96,'V = HW'+sb('V'),'linear')}
+ ${pill(210,462,64,'R'+sb('H'))}
+ ${ar('M210 34V58')}
+ ${ar('M180 100Q110 100 110 126')}${ar('M240 100Q310 100 310 126')}
+ ${ar('M110 156V184')}${ar('M110 226V250')}
+ ${ar('M90 292Q50 292 50 320')}${ar('M130 292Q170 292 170 320')}
+ ${ar('M50 350V374')}${ar('M170 350V374')}
+ ${ar('M310 156V374')}
+ ${ar('M50 416V476H176')}${ar('M170 416V438H210V460')}${ar('M310 416V476H244')}
+ </g>
+ <text x="302" y="262" text-anchor="end" font-size="11" fill="var(--mut)">value path</text>
+ <text x="302" y="276" text-anchor="end" font-size="11" fill="var(--mut)">(skips softmax, QKᵀ)</text>
+ <text x="210" y="510" text-anchor="middle" font-size="11" fill="var(--mut)">R<tspan font-size="8" dy="2">H</tspan><tspan dy="-2"> = sum of the relevance from the Q, K and V paths</tspan></text>
+ </svg>`}
+function split(){return `<svg viewBox="0 0 300 150" role="img" aria-label="Relevance split at a sum node" style="width:100%"><circle cx="150" cy="30" r="16" fill="var(--card)" stroke="var(--navy)" stroke-width="2"/><text x="150" y="37" text-anchor="middle" font-size="22" fill="var(--ink)">+</text><path d="M142 44L90 100M158 44L210 100" stroke="var(--or)" stroke-width="3" fill="none"/><rect x="50" y="100" width="80" height="32" rx="9" fill="var(--or-l)" stroke="var(--or)" stroke-width="2"/><text x="90" y="121" text-anchor="middle" fill="var(--ink)" font-family="Georgia,serif">R<tspan font-size="10" dy="3">skip</tspan></text><rect x="170" y="100" width="80" height="32" rx="9" fill="var(--or-l)" stroke="var(--or)" stroke-width="2"/><text x="210" y="121" text-anchor="middle" fill="var(--ink)" font-family="Georgia,serif">R<tspan font-size="10" dy="3">sublayer</tspan></text></svg>`}
+function render(s){const v=$('viz');
+ if(s.viz==='start')v.innerHTML='<div style="text-align:center;padding:14px"><div class="io" style="font-size:22px;margin:0">R<sub>z<sub>c</sub></sub> = z<sub>c</sub></div><p style="color:var(--mut);margin:8px 0 0">All relevance sits on a single number: the selected class logit.</p></div>';
+ else if(s.viz==='lin')v.innerHTML=lin();
+ else if(s.viz==='mlp')v.innerHTML=mlpviz();
+ else if(s.viz==='attn')v.innerHTML=attn();
+ else if(s.viz==='split')v.innerHTML=split();
+ else if(s.viz==='heat')v.innerHTML=heat()+'<p style="font-size:13px;color:var(--mut);margin:8px 0 0">Rows = tokens, columns = embedding features (first 8 shown).</p>';
+ else v.innerHTML=bars(rt);}
+function go(i){cur=i;const s=STEPS[i];
+ $('stepTitle').textContent=s.t;$('stepIO').innerHTML=s.io;$('stepBody').innerHTML=s.b;$('stepFormula').innerHTML=s.f;
+ $('vizTitle').textContent=s.viz==='heat'?'Signed relevance per feature':s.viz==='tokens'?'Relevance per token':'Relevance at this stage';
+ render(s);
+ $('vizNote').style.display=(s.viz==='heat'||s.viz==='tokens')?'':'none';
+ const order=STEPS.map(x=>x.blk);
+ document.querySelectorAll('.nb').forEach(b=>{const k=order.indexOf(b.dataset.k);b.classList.toggle('on',k===i);b.classList.toggle('done',k>=0&&k<i)});
+ [...chips.children].forEach((c,j)=>{j===i?c.setAttribute('aria-current','step'):c.removeAttribute('aria-current')});
+}
+$('next').onclick=()=>go(Math.min(STEPS.length-1,cur+1));
+$('prev').onclick=()=>go(Math.max(0,cur-1));
+$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='▶ Play';return}
+ $('play').textContent='❚❚ Pause';if(cur>=STEPS.length-1)go(0);
+ timer=setInterval(()=>{if(cur>=STEPS.length-1){clearInterval(timer);timer=null;$('play').textContent='▶ Play';return}go(cur+1)},2200)};
+go(0);
+if(window.parent!==window){const send=()=>parent.postMessage({attnlrp:Math.ceil(document.body.getBoundingClientRect().height)},'*');new ResizeObserver(send).observe(document.body);send();}
+
+</script>
+</body>
+</html>
