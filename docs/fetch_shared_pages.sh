@@ -8,7 +8,7 @@ cd "$(dirname "$0")/source"
 
 XAI_REPO="https://github.com/HelmholtzAI-Consultants-Munich/XAI-Tutorials.git"
 XAI_DIR="$(mktemp -d)/xai-tutorials"
-PAGES="shap shap_theory shap_explainers shap_tabular shap_image shap_text"
+PAGES="shap shap_theory shap_explainers shap_text"
 
 # Only download the docs folder, not the notebooks
 git clone --quiet --depth 1 --filter=blob:none --sparse "$XAI_REPO" "$XAI_DIR"
@@ -23,5 +23,13 @@ for page in $PAGES; do
         cp "$XAI_DIR/docs/source/$figure" "$figure"
     done
 done
+
+rm -rf "$(dirname "$XAI_DIR")"
+
+# Remove modality-specific pages that are not relevant to the transformer tutorial
+# from the SHAP toctree.
+sed -E '/^[[:space:]]+shap_(tabular|image)[[:space:]]*$/d' \
+    _shared/shap.rst > _shared/shap.rst.tmp
+mv _shared/shap.rst.tmp _shared/shap.rst
 
 rm -rf "$(dirname "$XAI_DIR")"
