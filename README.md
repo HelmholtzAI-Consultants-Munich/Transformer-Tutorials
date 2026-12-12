@@ -124,6 +124,14 @@ To automatically update notebook links and branch references, first set the `NEW
 python update_branch_links.py
 ```
 
+The notebooks on `main` contain the answers to the questions. To see what has to be removed for the course, run:
+
+```bash
+python course_answers.py check
+```
+
+It lists every answer (the text below a `#### Your Answer:` heading) and every code cell tagged `solution`. It also lists what needs a decision, for example a task whose code cells are not tagged yet. On the course branch, `python course_answers.py strip` removes them, and after the course `python course_answers.py restore main` puts them back.
+
 ## 🤝 Contributions
 
 <!-- LINK CONTRIBUTION START -->
