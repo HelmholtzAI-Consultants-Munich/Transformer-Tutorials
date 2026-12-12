@@ -7,7 +7,6 @@ import sys
 import types
 from functools import partial
 
-import cv2 as cv
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
@@ -15,11 +14,6 @@ import matplotlib.ticker as ticker
 import torch
 from torch import nn
 from transformers.models.distilbert import modeling_distilbert
-from torchvision import transforms
-
-from sklearn.metrics import balanced_accuracy_score
-
-import shap
 
 ############################################################
 ##### Utility Fuctions Attention Maps for Text
@@ -179,6 +173,7 @@ def transform_img(img, mean, std, tensor_flag=True, img_size=(224, 224)):
     :param img_size: Target image size (height, width).
     :type img_size: tuple
     """
+    from torchvision import transforms  # imported here, so that importing utils stays fast
     transform = transforms.Compose(
         [
             transforms.ToPILImage(),
@@ -207,6 +202,7 @@ def read_image_cv(path_to_img):
     :param path_to_img: Path to the input image file.
     :type path_to_img: str
     """
+    import cv2 as cv  # imported here, so that importing utils stays fast
     img = cv.imread(path_to_img)  # Insert the path to image.
     img = cv.cvtColor(img, cv.COLOR_BGR2RGB)
     return img
@@ -246,6 +242,7 @@ def plot_attention_maps(img, attentions):
 
 
 def evaluate_model(classifier_pipeline, data, label2id):
+    from sklearn.metrics import balanced_accuracy_score  # imported here, so that importing utils stays fast
     # Run batched inference on the provided texts. For each text, the pipeline
     # returns the prediction scores for all emotion classes. Batching improves
     # inference speed, while truncation ensures that texts exceeding the model's
@@ -265,7 +262,7 @@ def evaluate_model(classifier_pipeline, data, label2id):
 
 
 def plot_shap_values(shap_values_1, shap_values_2, output_name, max_display=20):
-
+    import shap  # imported here, so that importing utils stays fast
     # Aggregate SHAP values
     train = shap_values_1[:, :, output_name].mean(0)
     test = shap_values_2[:, :, output_name].mean(0)

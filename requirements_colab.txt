@@ -1,0 +1,12 @@
+# Packages for Google Colab: only what Colab does not provide already.
+# Colab comes with torch, numpy, pandas, matplotlib, scikit-learn, shap, datasets, networkx,
+# opencv, seaborn and ipywidgets, so they are not reinstalled here (this keeps the setup fast and
+# avoids a restart of the session). For a local setup, use requirements.txt instead.
+# Transformers is pinned: the LXT compatibility patch in utils.py is written for this version.
+transformers==5.13.0
+accelerate==1.14.0
+captum==0.9.0
+evaluate==0.4.6
+lxt==2.1
+sacrebleu==2.5.1
+torchinfo==1.8.0
