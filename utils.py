@@ -13,7 +13,6 @@ import matplotlib.ticker as ticker
 
 import torch
 from torch import nn
-from transformers.models.distilbert import modeling_distilbert
 
 ############################################################
 ##### Utility Fuctions Attention Maps for Text
@@ -83,7 +82,7 @@ def attnlrp_attention_forward(self, hidden_states, attention_mask=None, **kwargs
     :param attention_mask: Additive (eager) or boolean (SDPA) attention mask, or None if no token is padded.
     :type attention_mask: torch.Tensor
     """
-    # LXT is only installed for the LRP tutorials, so it is imported here and not at the top of this file
+    # LXT and the DistilBERT code are only needed here, so they are imported here and not at the top of this file
     from lxt.efficient.rules import divide_gradient
 
     input_shape = hidden_states.shape[:-1]
@@ -143,6 +142,7 @@ def patch_distilbert_for_attnlrp(verbose=False):
     skip_lxt_bundled_models()
     from lxt.efficient import monkey_patch
     from lxt.efficient.patches import dropout_forward, layer_norm_forward, patch_method
+    from transformers.models.distilbert import modeling_distilbert
 
     patch_map = {
         nn.LayerNorm: partial(patch_method, layer_norm_forward),
