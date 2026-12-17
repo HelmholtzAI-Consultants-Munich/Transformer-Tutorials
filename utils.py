@@ -7,19 +7,12 @@ import sys
 import types
 from functools import partial
 
-import cv2 as cv
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 
 import torch
 from torch import nn
-from transformers.models.distilbert import modeling_distilbert
-from torchvision import transforms
-
-from sklearn.metrics import balanced_accuracy_score
-
-import shap
 
 ############################################################
 ##### Utility Fuctions Attention Maps for Text
@@ -89,7 +82,7 @@ def attnlrp_attention_forward(self, hidden_states, attention_mask=None, **kwargs
     :param attention_mask: Additive (eager) or boolean (SDPA) attention mask, or None if no token is padded.
     :type attention_mask: torch.Tensor
     """
-    # LXT is only installed for the LRP tutorials, so it is imported here and not at the top of this file
+    # LXT and the DistilBERT code are only needed here, so they are imported here and not at the top of this file
     from lxt.efficient.rules import divide_gradient
 
     input_shape = hidden_states.shape[:-1]
@@ -149,6 +142,7 @@ def patch_distilbert_for_attnlrp(verbose=False):
     skip_lxt_bundled_models()
     from lxt.efficient import monkey_patch
     from lxt.efficient.patches import dropout_forward, layer_norm_forward, patch_method
+    from transformers.models.distilbert import modeling_distilbert
 
     patch_map = {
         nn.LayerNorm: partial(patch_method, layer_norm_forward),
@@ -179,6 +173,7 @@ def transform_img(img, mean, std, tensor_flag=True, img_size=(224, 224)):
     :param img_size: Target image size (height, width).
     :type img_size: tuple
     """
+    from torchvision import transforms  # imported here, so that importing utils stays fast
     transform = transforms.Compose(
         [
             transforms.ToPILImage(),
@@ -207,6 +202,7 @@ def read_image_cv(path_to_img):
     :param path_to_img: Path to the input image file.
     :type path_to_img: str
     """
+    import cv2 as cv  # imported here, so that importing utils stays fast
     img = cv.imread(path_to_img)  # Insert the path to image.
     img = cv.cvtColor(img, cv.COLOR_BGR2RGB)
     return img
@@ -223,7 +219,7 @@ def plot_attention_maps(img, attentions):
     """
     n_heads = attentions.shape[0]
 
-    plt.figure(figsize=(10, 10))
+    plt.figure(figsize=(10, 5 * img.shape[0] / img.shape[1] + 0.5))
     text = ["Original Image", "Head Mean"]
     for i, fig in enumerate([img, np.mean(attentions, 0)]):
         plt.subplot(1, 2, i + 1)
@@ -231,11 +227,13 @@ def plot_attention_maps(img, attentions):
         plt.title(text[i])
     plt.show()
 
-    plt.figure(figsize=(10, 10))
+    n_rows = int(np.ceil(n_heads / 3))
+    height, width = attentions.shape[1:]
+    plt.figure(figsize=(10, n_rows * (10 / 3 * height / width + 0.4)))
     for i in range(n_heads):
-        plt.subplot(n_heads // 3, 3, i + 1)
+        plt.subplot(n_rows, 3, i + 1)
         plt.imshow(attentions[i])
-        plt.title(f"Head n: {i+1}")
+        plt.title(f"Head {i}")  # head numbers start at 0, as in the other tutorials
     plt.tight_layout()
     plt.show()
 
@@ -246,6 +244,7 @@ def plot_attention_maps(img, attentions):
 
 
 def evaluate_model(classifier_pipeline, data, label2id):
+    from sklearn.metrics import balanced_accuracy_score  # imported here, so that importing utils stays fast
     # Run batched inference on the provided texts. For each text, the pipeline
     # returns the prediction scores for all emotion classes. Batching improves
     # inference speed, while truncation ensures that texts exceeding the model's
@@ -265,7 +264,7 @@ def evaluate_model(classifier_pipeline, data, label2id):
 
 
 def plot_shap_values(shap_values_1, shap_values_2, output_name, max_display=20):
-
+    import shap  # imported here, so that importing utils stays fast
     # Aggregate SHAP values
     train = shap_values_1[:, :, output_name].mean(0)
     test = shap_values_2[:, :, output_name].mean(0)
