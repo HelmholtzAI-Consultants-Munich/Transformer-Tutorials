@@ -219,7 +219,7 @@ def plot_attention_maps(img, attentions):
     """
     n_heads = attentions.shape[0]
 
-    plt.figure(figsize=(10, 10))
+    plt.figure(figsize=(10, 5 * img.shape[0] / img.shape[1] + 0.5))
     text = ["Original Image", "Head Mean"]
     for i, fig in enumerate([img, np.mean(attentions, 0)]):
         plt.subplot(1, 2, i + 1)
@@ -227,11 +227,13 @@ def plot_attention_maps(img, attentions):
         plt.title(text[i])
     plt.show()
 
-    plt.figure(figsize=(10, 10))
+    n_rows = int(np.ceil(n_heads / 3))
+    height, width = attentions.shape[1:]
+    plt.figure(figsize=(10, n_rows * (10 / 3 * height / width + 0.4)))
     for i in range(n_heads):
-        plt.subplot(n_heads // 3, 3, i + 1)
+        plt.subplot(n_rows, 3, i + 1)
         plt.imshow(attentions[i])
-        plt.title(f"Head n: {i+1}")
+        plt.title(f"Head {i}")  # head numbers start at 0, as in the other tutorials
     plt.tight_layout()
     plt.show()
 
